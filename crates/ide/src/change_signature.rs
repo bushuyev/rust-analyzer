@@ -1,6 +1,6 @@
 //! Semantic signature changes over the declarations and references in the active crate graph.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 use hir::{AsAssocItem, AssocItem, AssocItemContainer, Function, HasSource, Impl, Semantics};
@@ -115,13 +115,13 @@ fn signature(function: &ast::Fn) -> Result<FunctionSignature> {
         .params()
         .enumerate()
         .map(|(index, parameter)| {
-            let name = binding(&parameter)?.name().context("Unnamed parameter")?.text().to_string();
+            let name = binding(&parameter)?.name().context("Unnamed parameter")?.text().to_owned();
             let ty = parameter.ty().context("Missing parameter type")?.syntax().text().to_string();
             Ok(SignatureParameter { old_index: Some(index), name, ty, argument: None })
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(FunctionSignature {
-        name: function.name().context("Unnamed function")?.text().to_string(),
+        name: function.name().context("Unnamed function")?.text().to_owned(),
         parameters,
         return_type: function
             .ret_type()
@@ -144,14 +144,14 @@ pub(crate) fn change(
         .iter()
         .filter_map(|parameter| parameter.old_index)
         .collect::<Vec<_>>();
-    let mut indexes = HashSet::new();
+    let mut indexes = BTreeSet::new();
     for index in order.iter().copied() {
         ensure!(
             index < count && indexes.insert(index),
             "Unknown or repeated parameter identity {index}"
         );
     }
-    let mut names = HashSet::new();
+    let mut names = BTreeSet::new();
     for parameter in &replacement.parameters {
         ensure!(names.insert(&parameter.name), "Parameter names must be unique");
         ensure!(
@@ -207,7 +207,7 @@ pub(crate) fn change(
         || replacement.parameters.iter().any(|parameter| {
             parameter.old_index.is_some_and(|index| original.parameters[index].ty != parameter.ty)
         });
-    let mut seen_calls = HashSet::new();
+    let mut seen_calls = BTreeSet::new();
     for &function in &functions {
         let (file_id, declaration) = source_fn(&sema, function)?;
         let list = declaration.param_list().context("Missing parameter list")?;
@@ -256,12 +256,9 @@ pub(crate) fn change(
                             !sema.hir_file_for(name.syntax()).is_macro(),
                             "Cannot rename a parameter inside a macro"
                         );
-                        match NameRefClass::classify(&sema, &name) {
+                        match NameRefClass::classify(&sema, name) {
                             Some(NameRefClass::Definition(Definition::Local(found), _))
-                                if found == local =>
-                            {
-                                ()
-                            }
+                                if found == local => {}
                             _ => bail!("Cannot rename a shorthand or ambiguous parameter use"),
                         }
                         edits
@@ -283,7 +280,7 @@ pub(crate) fn change(
             .map(|receiver| receiver.syntax().text().to_string())
             .into_iter()
             .collect::<Vec<_>>();
-        let mut actual_names = HashSet::new();
+        let mut actual_names = BTreeSet::new();
         for proposed in &replacement.parameters {
             let (name, ty, mutable) = if let Some(index) = proposed.old_index {
                 let old = &original.parameters[index];
@@ -421,7 +418,7 @@ pub(crate) fn change(
                 } else {
                     arguments.syntax().text_range()
                 };
-                if !structural || !seen_calls.insert((file_id, range)) {
+                if !structural || !seen_calls.insert((file_id, range.start(), range.end())) {
                     continue;
                 }
                 ensure!(
