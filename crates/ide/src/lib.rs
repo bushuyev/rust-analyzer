@@ -20,6 +20,7 @@ mod navigation_target;
 
 mod annotations;
 mod call_hierarchy;
+mod change_signature;
 mod child_modules;
 mod doc_links;
 mod expand_macro;
@@ -44,6 +45,7 @@ mod parent_module;
 mod predicate_eval;
 mod references;
 mod rename;
+pub use change_signature::{FunctionSignature, SignatureParameter};
 mod runnables;
 mod signature_help;
 mod ssr;
@@ -588,6 +590,22 @@ impl Analysis {
         position: FilePosition,
     ) -> Cancellable<Option<RangeInfo<Vec<NavigationTarget>>>> {
         self.with_db(|db| goto_type_definition::goto_type_definition(db, position))
+    }
+
+    pub fn prepare_change_signature(
+        &self,
+        position: FilePosition,
+    ) -> Cancellable<anyhow::Result<FunctionSignature>> {
+        self.with_db(|db| change_signature::prepare(db, position))
+    }
+
+    pub fn change_signature(
+        &self,
+        position: FilePosition,
+        signature: FunctionSignature,
+    ) -> Cancellable<anyhow::Result<SourceChange>> {
+        let signature = AssertUnwindSafe(signature);
+        self.with_db(|db| change_signature::change(db, position, signature.0.clone()))
     }
 
     pub fn find_all_refs(

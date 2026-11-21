@@ -223,7 +223,7 @@ pub(crate) fn find_all_refs<'db>(
     }
 }
 
-fn is_library_file(db: &RootDatabase, file_id: FileId) -> bool {
+pub(crate) fn is_library_file(db: &RootDatabase, file_id: FileId) -> bool {
     let source_root = db.file_source_root(file_id).source_root_id(db);
     db.source_root(source_root).source_root(db).is_library
 }

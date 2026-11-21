@@ -102,7 +102,12 @@ pub fn server_capabilities(config: &Config) -> ServerCapabilities {
         color_provider: None,
         folding_range_provider: Some(FoldingRangeProvider::Bool(true)),
         declaration_provider: Some(DeclarationProvider::Bool(true)),
-        execute_command_provider: None,
+        execute_command_provider: crate::interactive_refactor::supported(config).then(|| {
+            lsp_types::ExecuteCommandOptions {
+                commands: vec![crate::interactive_refactor::COMMAND.into()],
+                work_done_progress_options: WorkDoneProgressOptions::default(),
+            }
+        }),
         workspace: Some(WorkspaceOptions {
             workspace_folders: Some(WorkspaceFoldersServerCapabilities {
                 supported: Some(true),
@@ -175,6 +180,10 @@ pub fn server_capabilities(config: &Config) -> ServerCapabilities {
         )),
         inline_completion_provider: None,
         experimental: Some(json!({
+            "interactiveResolveProvider": {
+                "kinds": if crate::interactive_refactor::supported(config) { vec!["command"] } else { vec![] },
+                "previewCommands": if crate::interactive_refactor::supported(config) { vec![crate::interactive_refactor::COMMAND] } else { vec![] },
+            },
             "externalDocs": true,
             "hoverRange": true,
             "joinLines": true,
@@ -220,7 +229,10 @@ impl ClientCapabilities {
         || -> _ { self.0.experimental.as_ref()?.get(index)?.as_bool() }().unwrap_or_default()
     }
 
-    fn experimental<T: serde::de::DeserializeOwned>(&self, index: &'static str) -> Option<T> {
+    pub(crate) fn experimental<T: serde::de::DeserializeOwned>(
+        &self,
+        index: &'static str,
+    ) -> Option<T> {
         serde_json::from_value(self.0.experimental.as_ref()?.get(index)?.clone()).ok()
     }
 

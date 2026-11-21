@@ -1433,6 +1433,8 @@ impl GlobalState {
             .on::<NO_RETRY, lsp_ext::RunnablesRequest>(handlers::handle_runnables)
             .on::<NO_RETRY, lsp_ext::RelatedTestsRequest>(handlers::handle_related_tests)
             .on::<NO_RETRY, lsp_ext::CodeActionRequest>(handlers::handle_code_action)
+            .on::<RETRY, crate::interactive_refactor::ResolveCommand>(crate::interactive_refactor::resolve)
+            .on::<RETRY, crate::interactive_refactor::ExecuteCommand>(crate::interactive_refactor::execute)
             .on_identity::<RETRY, lsp_ext::CodeActionResolveRequest, _>(handlers::handle_code_action_resolve)
             .on::<NO_RETRY, lsp_ext::HoverRequest>(handlers::handle_hover)
             .on::<NO_RETRY, lsp_ext::ExternalDocsRequest>(handlers::handle_open_docs)

@@ -34,6 +34,7 @@ mod command;
 mod diagnostics;
 mod discover;
 mod flycheck;
+mod interactive_refactor;
 mod line_index;
 mod main_loop;
 mod mem_docs;

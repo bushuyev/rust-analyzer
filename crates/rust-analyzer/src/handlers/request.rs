@@ -1521,7 +1521,8 @@ pub(crate) fn handle_code_action(
         .clone()
         .map(|it| it.into_iter().filter_map(from_proto::assist_kind).collect());
 
-    let mut res: Vec<lsp_ext::CodeAction> = Vec::new();
+    let mut res: Vec<lsp_ext::CodeAction> =
+        crate::interactive_refactor::code_action(&snap, &params)?.into_iter().collect();
 
     let code_action_resolve_cap = snap.config.code_action_resolve();
     let resolve = if code_action_resolve_cap {

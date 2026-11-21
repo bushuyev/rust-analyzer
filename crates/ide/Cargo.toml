@@ -13,6 +13,7 @@ rust-version.workspace = true
 doctest = false
 
 [dependencies]
+anyhow.workspace = true
 cov-mark = "2.0.0"
 arrayvec.workspace = true
 either.workspace = true
